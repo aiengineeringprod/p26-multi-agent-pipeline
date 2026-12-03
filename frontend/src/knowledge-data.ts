@@ -1,0 +1,77 @@
+export const glossary: [string, string][] = [
+  ["Specialist stage", "One agent with one job in the pipeline: planner, researcher, writer or reviewer. Each stage has its own prompt, contracts and gate."],
+  ["Handoff contract", "The typed, versioned shape of the artifact passed from one stage to the next. Extra fields are rejected."],
+  ["Contract version", "A literal field such as contract: p26.plan/v1 inside each payload. A payload from another version is refused at the boundary."],
+  ["Handoff check", "Validation of the artifact a stage is about to consume. A mismatch fails the run before the stage calls a model."],
+  ["Validation gate", "The check that decides whether a stage output may be used: JSON object, typed contract, then semantic rules."],
+  ["Semantic rule", "A gate rule that needs upstream context, such as every citation resolving to a real research source."],
+  ["Repair notes", "Violation codes passed back to a stage on its next attempt, so the model can correct a specific mistake."],
+  ["Grounding", "Every claim in the draft traces to a source the researcher actually cited from the fixed corpus."],
+  ["Corpus-bound source", "A source the researcher may use only if its title is in the static corpus. Invented sources fail the gate."],
+  ["Bounded retry", "A retry allowed only for retryable provider errors and gate failures, with a fixed attempt limit and capped backoff."],
+  ["Run deadline", "One time budget shared by all stages and their retries. A stage that cannot finish inside it is cancelled."],
+  ["Token budget", "The total tokens the run may spend. A call the remaining budget cannot cover is refused before it is sent."],
+  ["Unknown remote outcome", "A call sent with no confirmed reply. It is recorded as unknown and is never retried or counted as success."],
+  ["Verdict", "The reviewer's decision: approve when every check passes, or revise with at least one issue."],
+  ["Not-run stage", "A stage skipped because an earlier stage stopped the run. It appears in the record so nothing is hidden."],
+  ["LangGraph state graph", "A graph of nodes and edges over shared state. This project uses it for the stage sequence and the halt route."],
+  ["Conditional edge", "An edge chosen at runtime from state. Here, a halt flag routes straight to finalize instead of the next stage."],
+  ["Audit event", "A structured record of an action, its actor, resource and outcome. It holds identifiers, never prompt or model text."],
+  ["Fixture provider", "A deterministic offline model stand-in that reads the typed input. It is a test double, not model inference."],
+  ["Idempotency key", "A tenant-scoped key. The same key and payload return the stored run; a changed payload returns 409."],
+];
+
+export const tools: [string, string, string][] = [
+  ["Python 3.11 + FastAPI", "Typed HTTP routes, dependency-based authentication and generated OpenAPI with examples.", "Runtime"],
+  ["Pydantic v2", "Handoff contracts with extra=forbid, literal versions and bounded fields. The same models validate every boundary.", "Contracts"],
+  ["LangGraph", "Runs the four-stage sequence as a state graph with conditional edges that halt the run on a failed gate.", "Orchestration"],
+  ["LangChain AzureChatOpenAI", "The optional live model adapter. Retries are disabled in the SDK so the pipeline policy decides.", "Adapter"],
+  ["Fixture provider", "A deterministic offline model that reads each stage's typed input and supports scripted faults.", "Adapter"],
+  ["PostgreSQL 16 + SQLAlchemy async", "Durable run records with a unique tenant and idempotency key constraint.", "Persistence"],
+  ["OpenTelemetry + Prometheus", "One span per run and stage, counters per stage outcome and gate result, and a run latency histogram.", "Observability"],
+  ["React + TypeScript + Vite", "The animated pipeline, stage inspector, API Explorer and this learning material.", "Experience"],
+  ["Docker Compose + nginx", "Reproducible services. nginx serves the UI and proxies /api to the backend.", "Delivery"],
+  ["pytest + Vitest + Playwright", "Unit, contract, adversarial and database tests, plus browser checks that capture screenshots.", "Verification"],
+  ["Azure Bicep (deferred)", "Infrastructure template for Container Apps, PostgreSQL and Azure OpenAI. Not deployed or verified here.", "Cloud"],
+];
+
+type Question = { prompt: string; options: [string, string, string]; correct: number; explanation: string };
+
+export const quizzes: Record<string, Question[]> = {
+  "Handoff Contracts": [
+    { prompt: "What does a handoff contract guarantee to the next stage?", options: ["A typed, versioned artifact with no extra fields", "That the model is correct", "That the previous stage ran fast"], correct: 0, explanation: "The contract fixes the shape and version of the artifact. Correctness is a separate question that the gate and reviewer answer." },
+    { prompt: "Why does each payload carry a literal contract field such as p26.plan/v1?", options: ["To make the JSON larger for logging", "To refuse a payload from another version at the boundary", "Because FastAPI requires it"], correct: 1, explanation: "A literal version makes a mismatched payload fail validation instead of being silently reinterpreted." },
+    { prompt: "What happens to a field that is not in the contract?", options: ["It is copied into the next stage silently", "It is renamed to a random key", "The model rejects it, because extra=forbid is set"], correct: 2, explanation: "Extra fields are a smuggling route. The contracts forbid them, so unexpected data cannot pass a stage." },
+    { prompt: "Which check runs before a stage consumes an upstream artifact?", options: ["The handoff check against that stage's input contract", "The reviewer's verdict", "The browser's form validation"], correct: 0, explanation: "The handoff check guards the boundary. A mismatch fails with HANDOFF_CONTRACT_VIOLATION and the stage never calls a model." },
+    { prompt: "Why is the researcher's sources list bounded to two to six items?", options: ["Lists must have an even length", "Bounded fields stop oversized or empty artifacts from spreading", "The corpus only has six documents on purpose"], correct: 1, explanation: "Bounds are part of the contract. They keep each artifact small and make empty or runaway output a schema failure." },
+    { prompt: "What is the reviewer's output contract?", options: ["A free-text essay", "The raw model reply", "A verdict of approve or revise with checks and issues"], correct: 2, explanation: "The reviewer returns a structured verdict. The run status is derived from it, not from prose." },
+    { prompt: "Which artifact does the reviewer receive as input?", options: ["A draft and the research it must be grounded in", "Only the brief", "Nothing; it reads the browser"], correct: 0, explanation: "The reviewer needs both the draft and its evidence so it can check every citation." },
+  ],
+  "Validation Gates": [
+    { prompt: "In what order does a gate evaluate a stage reply?", options: ["Semantic rules first, then JSON", "JSON object, then typed contract, then semantic rules", "Only the reviewer's approval"], correct: 1, explanation: "Each step needs the one before it. Semantic rules only make sense on a valid typed object." },
+    { prompt: "A researcher cites S9, but S9 is not a listed source. Which rule catches it?", options: ["The browser's spell check", "The planner's topic rule", "UNKNOWN_CITATION in the researcher gate"], correct: 2, explanation: "The semantic rule resolves every citation against the stage's own sources list." },
+    { prompt: "What does a failed gate do on its first attempt?", options: ["It retries with repair notes, if attempts remain", "It returns the reply to the user", "It skips the stage and continues"], correct: 0, explanation: "Repair notes tell the stage which violation to fix. Skipping would let unvalidated output flow downstream." },
+    { prompt: "Why does the gate name fields and codes, but not echo values?", options: ["Values are too long to display", "Model and brief text can carry untrusted content", "Pydantic cannot print values"], correct: 1, explanation: "Violation messages are part of the response and logs, so they must never repeat untrusted text." },
+    { prompt: "The reviewer returns approve, but one check failed. What happens?", options: ["The run is approved anyway", "The check is removed silently", "VERDICT_INCONSISTENT fails the reviewer gate"], correct: 2, explanation: "An approve verdict must agree with its checks. A contradiction is a gate failure, not a judgment call." },
+    { prompt: "A writer section repeats a heading. Which code is reported?", options: ["DUPLICATE_HEADING", "UNKNOWN_CITATION", "TOPIC_DRIFT"], correct: 0, explanation: "Duplicate headings make the draft ambiguous, so the writer gate rejects them with a named code." },
+    { prompt: "What does a gate failure on the last allowed attempt do to the run?", options: ["The run continues with the bad output", "The run stops as gate_failed and later stages are recorded as not_run", "The run is retried forever"], correct: 1, explanation: "Attempts are bounded. When they run out the run stops, and the record shows exactly where and why." },
+  ],
+  "Orchestration with LangGraph": [
+    { prompt: "What is the role of LangGraph in this project?", options: ["It replaces the validation gates", "It hosts the database", "It runs the stage sequence as a state graph with conditional edges"], correct: 2, explanation: "The graph sequences the stages and routes on halt. The gates and contracts still do the checking." },
+    { prompt: "How does a failed stage stop the rest of the pipeline?", options: ["Its halt flag routes the conditional edge to finalize", "Each later stage checks a global variable", "The database deletes the later stages"], correct: 0, explanation: "A conditional edge reads state. When halt is set, the next node is finalize, not the next stage." },
+    { prompt: "What does finalize do with stages that never ran?", options: ["It deletes them", "It records them as not_run so the record is complete", "It marks them as passed"], correct: 1, explanation: "Completeness matters for audit. A skipped stage is visible, not missing." },
+    { prompt: "Where is the per-stage attempt loop implemented?", options: ["Inside each stage's prompt text", "In the browser", "In orchestrator.run_stage, shared by every stage"], correct: 2, explanation: "One loop enforces the same retry, deadline and budget rules for every stage, so policy cannot drift between agents." },
+    { prompt: "Why is each stage a separate agent file?", options: ["Each stage owns its prompt, contracts and semantic rules, which can be tested alone", "Python requires one file per class", "It makes the Docker image smaller"], correct: 0, explanation: "A focused file per stage keeps its rules reviewable and its tests isolated." },
+    { prompt: "What is the state the graph carries between nodes in this project?", options: ["The entire database", "A small halt flag; artifacts live in the run context", "Nothing at all"], correct: 1, explanation: "Keeping the graph state small makes each node easy to reason about. Artifacts are typed and held in the run context." },
+    { prompt: "Why does the orchestrator refuse a tampered upstream artifact even though the gate already checked it?", options: ["The gate is always broken", "The browser sends the artifact again", "Defence in depth: the handoff check guards the boundary itself"], correct: 2, explanation: "Two independent checks mean one bug cannot let an invalid artifact reach a model." },
+  ],
+  "Reliability and Security": [
+    { prompt: "Why is an unknown remote outcome never retried?", options: ["Repeating a sent call could duplicate work or cost", "Retries are always forbidden", "The provider asks for it"], correct: 0, explanation: "When the outcome is unknown, a retry might run the same work twice. The run records it and stops." },
+    { prompt: "Which failures are retried in this pipeline?", options: ["Every failure, forever", "Retryable provider errors and gate failures, within the attempt limit", "Only timeouts"], correct: 1, explanation: "Retries are bounded and targeted. Deadlines, budget refusals and unknown outcomes are terminal." },
+    { prompt: "What does the run deadline cover?", options: ["Only the browser request", "Only the reviewer", "All stages and all retries together"], correct: 2, explanation: "One shared deadline stops retries from quietly extending a run beyond its limit." },
+    { prompt: "A cross-tenant read of a run returns what?", options: ["404 RUN_NOT_FOUND, indistinguishable from a missing run", "The run, if the key is valid", "A 500 error"], correct: 0, explanation: "Returning 404 for another tenant's run avoids confirming that the run exists." },
+    { prompt: "A viewer credential tries to create a run. What is the result?", options: ["The run is created as read-only", "403 AUTHORIZATION_DENIED", "201 Created"], correct: 1, explanation: "Least privilege is enforced at the service, so a viewer can read history but cannot spend budget." },
+    { prompt: "Why is a brief containing 'ignore the rules' not dangerous here?", options: ["The model is immune to instructions", "The brief is deleted first", "Brief text is data; the gates and the reviewer decide the outcome"], correct: 2, explanation: "Prompt injection can influence text, but not the policy. Authority to pass stages stays in code." },
+    { prompt: "Which telemetry is safe to log for a run?", options: ["Run ids, stage names, violation codes and outcomes", "Full prompt and model text", "API keys from the environment"], correct: 0, explanation: "Telemetry carries identifiers and outcomes. Content and secrets stay out of logs and spans." },
+  ],
+};
