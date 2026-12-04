@@ -7,11 +7,13 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Knowledge, { ContractChain, GateLoop } from "./Knowledge";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
+import { QrCode } from "lucide-react";
 import { PipelineBoard, ResultPanel, stageOrder, useReplayStep } from "./Pipeline";
 import { passedStageCount, statusLabel, statusTone } from "./format";
 import type { ApiOperation, ContractsDocument, PipelineRun, Provider, Scenario, Session } from "./types";
 
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const workspacePages = ["Pipeline Workbench", "Run History"];
 const topics = [
   "Multi-agent handoff contracts",
@@ -143,9 +145,9 @@ export default function App() {
       <div className="project-switch"><span className="project-icon">26</span><div>Multi-Agent Pipeline<small>Volume 05 / Project 26</small></div><ChevronRight size={15} /></div>
       <nav aria-label="Main navigation">
         <span className="nav-label">WORKSPACE</span>
-        {workspacePages.map((label, index) => nav(label, [Send, Activity][index]))}
+        {workspacePages.map((label, index) => nav(label, [Send, QrCode, Activity][index]))}
         <span className="nav-label knowledge-label"><BookOpen size={13} /> KNOWLEDGE BASE</span>
-        {knowledgePages.map((label, index) => nav(label, [Info, Code2, Layers, BookOpen, Braces][index], true))}
+        {knowledgePages.map((label, index) => nav(label, [Info, QrCode, Code2, Layers, BookOpen, Braces][index], true))}
       </nav>
       <div className="sidebar-bottom">
         {nav("Check My Understanding", CircleHelp)}
@@ -258,8 +260,9 @@ export default function App() {
           </div>
         </section>}
 
-        {knowledgePages.filter((label) => label !== "API Explorer").includes(page) &&
+        {knowledgePages.filter((label) => label !== "API Explorer" && label !== "From the Book").includes(page) &&
           <Knowledge page={page} module={module} setModule={setModule} source={source} />}
+        {page === "From the Book" && <BookLink />}
         {page === "Check My Understanding" && <Quiz />}
         <footer><span>P26 / Multi-Agent Pipeline</span><span>Learning project. Fixture by default. No production certification.</span></footer>
       </main>
