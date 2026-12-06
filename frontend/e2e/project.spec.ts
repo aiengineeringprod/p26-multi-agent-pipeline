@@ -75,6 +75,12 @@ test("runs the pipeline, shows gates and handoffs, and documents the running app
   await page.getByRole("button", { name: "Check My Understanding", exact: true }).click();
   await page.getByRole("button", { name: "Validation Gates", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Validation Gates|Check My Understanding/ })).toBeVisible();
+  await expect(page.locator("article.question")).toHaveCount(7);
+  for (let index = 0; index < 7; index += 1) {
+    await page.locator("article.question").nth(index).getByRole("button").first().click();
+  }
+  await page.getByRole("button", { name: "Check all 7 answers" }).click();
+  await expect(page.locator(".quiz-score[role='status']")).toContainText("/ 7 correct");
   await page.screenshot({ path: shot("understanding.png"), fullPage: true });
 
   expect(failures).toEqual([]);

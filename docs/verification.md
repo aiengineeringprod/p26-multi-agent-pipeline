@@ -1,5 +1,28 @@
 # Verification
 
+## Current fixture container release (2026-12-06)
+
+The isolated Compose runner passed configuration, image builds, service readiness,
+HTTP/OpenAPI/Swagger smoke checks, **89 backend, 11 frontend and 2 browser tests**,
+with no skipped tests and successful owned-stack cleanup. Nine working captures
+are refreshed in `docs/screenshots/` and linked from the README. Browser scenarios
+check pipeline validation gates, knowledge/API pages, seven-question grading and
+mobile layout.
+
+Evidence: [`results.json`](../../../quality/ci-checks/p26-browser-release/results.json).
+Repeat from the project root:
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p26 --browser
+```
+
+This is source-fingerprinted, fixture-only worktree evidence using temporary
+credentials and databases. Clean-checkout reproduction, hosted Actions, live Azure,
+load thresholds and independent acceptance remain unverified. Existing databases
+were preserved.
+
+## Historical native verification
+
 Status key: **Pass** = executed in this build and passed. **Not run** = not executed, reason given.
 
 ## Environment and what was run
